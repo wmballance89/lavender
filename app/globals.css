@@ -1,0 +1,166 @@
+@import "tailwindcss";
+
+@theme {
+  /* Palette */
+  --color-lavender-50:  #F4F0FF;
+  --color-lavender-100: #E6DBFF;
+  --color-lavender-300: #B59BFF;
+  --color-lavender-500: #7C5CFC;
+  --color-lavender-700: #5A3FD9;
+  --color-lavender-900: #2E1F73;
+
+  --color-sage-100: #E8F0DE;
+  --color-sage-300: #A8C99E;
+  --color-sage-500: #6FA85F;
+
+  --color-parchment-50:  #FAF6EC;
+  --color-parchment-100: #F5EFE0;
+  --color-parchment-300: #E8DDC2;
+
+  --color-ink-900: #1A1424;
+  --color-ink-700: #2D2440;
+  --color-ink-500: #5C5170;
+
+  /* Semantic */
+  --color-bg: #F5EFE0;
+  --color-bg-elev: #FFFFFF;
+  --color-fg: #1A1424;
+  --color-muted: #5C5170;
+  --color-primary: #7C5CFC;
+  --color-accent: #A8C99E;
+  --color-border: rgba(26, 20, 36, 0.08);
+
+  --font-display: "Fraunces", "Times New Roman", serif;
+  --font-sans: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+
+  --ease-magic: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+:root {
+  --bg: #F5EFE0;
+  --bg-elev: #FFFFFF;
+  --fg: #1A1424;
+  --muted: #5C5170;
+  --primary: #7C5CFC;
+  --accent: #A8C99E;
+  --border: rgba(26, 20, 36, 0.08);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #1A1424;
+    --bg-elev: #2D2440;
+    --fg: #FAF6EC;
+    --muted: #B59BFF;
+    --border: rgba(245, 239, 224, 0.1);
+  }
+}
+
+* {
+  border-color: var(--border);
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+html, body {
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--font-sans), system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body {
+  opacity: 0;
+  animation: body-enter 600ms var(--ease-magic) 80ms forwards;
+}
+
+@keyframes body-enter {
+  to { opacity: 1; }
+}
+
+:focus-visible {
+  outline: 3px solid var(--primary);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+::selection {
+  background: #B59BFF;
+  color: #1A1424;
+}
+
+/* Magical typography */
+.font-display {
+  font-family: var(--font-display), serif;
+  font-feature-settings: "ss01" on, "ss02" on;
+  letter-spacing: -0.015em;
+}
+
+/* Wand cursor — desktop only */
+@media (hover: hover) and (pointer: fine) {
+  body.wand-cursor, body.wand-cursor * {
+    cursor: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='28' height='28' viewBox='0 0 28 28'><g transform='rotate(-30 14 14)'><line x1='4' y1='14' x2='22' y2='14' stroke='%237C5CFC' stroke-width='2.5' stroke-linecap='round'/><circle cx='23' cy='14' r='2.5' fill='%23A8C99E'/><circle cx='4' cy='14' r='1.5' fill='%232E1F73'/></g></svg>") 4 14, auto;
+  }
+}
+
+/* Spell-cast stagger helpers */
+@keyframes wisp {
+  0%   { opacity: 0; transform: translateX(-20px) scale(0.6); }
+  40%  { opacity: 1; }
+  100% { opacity: 0; transform: translateX(80px) scale(0.2); }
+}
+
+@keyframes sparkle {
+  0%, 100% { opacity: 0; transform: scale(0.5) rotate(0deg); }
+  50% { opacity: 1; transform: scale(1.1) rotate(180deg); }
+}
+
+@keyframes draw {
+  to { stroke-dashoffset: 0; }
+}
+
+@keyframes breathe {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-6px); }
+}
+
+@keyframes candle-flicker {
+  0%, 100% { transform: scaleY(1) translateY(0); opacity: 1; }
+  25% { transform: scaleY(0.96) translateY(0.5px); opacity: 0.92; }
+  50% { transform: scaleY(1.04) translateY(-0.5px); opacity: 1; }
+  75% { transform: scaleY(0.98) translateY(0.3px); opacity: 0.95; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  body {
+    opacity: 1;
+    animation: none;
+  }
+}
+
+/* Utility: glassy parchment card */
+.parchment-card {
+  background: var(--bg-elev);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  box-shadow:
+    0 1px 0 rgba(255,255,255,0.6) inset,
+    0 12px 32px -16px rgba(46, 31, 115, 0.18),
+    0 2px 8px -2px rgba(46, 31, 115, 0.08);
+}
+
+.ink-card {
+  background: linear-gradient(180deg, rgba(45, 36, 64, 0.6), rgba(26, 20, 36, 0.95));
+  border: 1px solid rgba(245, 239, 224, 0.08);
+  border-radius: 18px;
+  backdrop-filter: blur(8px);
+}
