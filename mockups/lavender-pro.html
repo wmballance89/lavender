@@ -1,0 +1,670 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Lavender Pro - I read your contacts so you don't have to.</title>
+<meta name="description" content="Lavender Pro turns every email into a strategic read. Three weeks of research on every recipient, compressed to a sentence." />
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500&family=Mona+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --paper: oklch(.985 .005 85);
+    --paper-edge: oklch(.96 .01 85);
+    --lav-deep: oklch(.42 .19 295);
+    --lav: oklch(.55 .15 295);
+    --lav-wash: oklch(.965 .03 295);
+    --lav-line: oklch(.88 .04 295);
+    --lime: oklch(.9 .18 124);
+    --ink: oklch(.20 .03 295);
+    --ink-soft: oklch(.42 .03 295);
+    --ink-faint: oklch(.62 .02 295);
+  }
+  html, body { background: var(--paper); color: var(--ink); }
+  body {
+    font-family: "Mona Sans", -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+    font-feature-settings: "ss01", "cv11";
+    -webkit-font-smoothing: antialiased;
+  }
+  .font-serif-i { font-family: "Instrument Serif", "Iowan Old Style", "Palatino", serif; font-style: italic; }
+  .font-mono   { font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace; }
+  .text-lav-deep { color: var(--lav-deep); }
+  .text-lav      { color: var(--lav); }
+  .text-ink      { color: var(--ink); }
+  .text-ink-soft { color: var(--ink-soft); }
+  .text-ink-faint{ color: var(--ink-faint); }
+  .bg-lav-wash   { background: var(--lav-wash); }
+  .bg-lav-deep   { background: var(--lav-deep); }
+  .bg-paper-edge { background: var(--paper-edge); }
+  .ring-lav-line { box-shadow: 0 0 0 1px var(--lav-line) inset; }
+  .border-lav-line { border-color: var(--lav-line); }
+
+  /* Paper-unfold: animates grid row from 0 to content height */
+  .unfold {
+    display: grid;
+    grid-template-rows: 0fr;
+    transition: grid-template-rows 220ms cubic-bezier(.22,1,.36,1), opacity 200ms ease-out;
+    opacity: 0;
+  }
+  .unfold.open { grid-template-rows: 1fr; opacity: 1; }
+  .unfold > .unfold-inner { overflow: hidden; min-height: 0; }
+
+  /* The little caret rotates as a layer opens */
+  .caret { transition: transform 200ms ease-out; }
+  .open-trigger[aria-expanded="true"] .caret { transform: rotate(90deg); }
+
+  /* Score widget lime sweep */
+  .score-sweep {
+    position: absolute; inset: 0;
+    background: linear-gradient(90deg, transparent 0%, var(--lime) 50%, transparent 100%);
+    opacity: 0;
+    transform: translateX(-100%);
+    pointer-events: none;
+    mix-blend-mode: multiply;
+  }
+  .score-sweep.go {
+    animation: sweep 380ms ease-out forwards;
+  }
+  @keyframes sweep {
+    0%   { opacity: 0; transform: translateX(-100%); }
+    25%  { opacity: .55; }
+    100% { opacity: 0; transform: translateX(100%); }
+  }
+  .sharp-in { opacity: 0; transform: translateY(2px); transition: opacity 500ms ease-out, transform 500ms ease-out; }
+  .sharp-in.in { opacity: 1; transform: translateY(0); }
+
+  /* Subtle handwritten underline accent under hero line */
+  .ink-underline { position: relative; }
+  .ink-underline::after {
+    content: "";
+    position: absolute; left: 4%; right: 4%; bottom: -.18em;
+    height: 3px; border-radius: 3px;
+    background: var(--lav);
+    opacity: .18;
+  }
+
+  /* DISC bars */
+  .disc-bar { height: 6px; border-radius: 3px; background: var(--lav-wash); position: relative; overflow: hidden; }
+  .disc-fill { position: absolute; inset: 0; background: var(--lav); border-radius: 3px; }
+
+  /* Tiny pulse dot (footer lime easter egg) */
+  .pulse-dot { width: 6px; height: 6px; border-radius: 999px; background: var(--lime); display: inline-block; }
+
+  /* Compose mock chip hovers */
+  .angle-chip { transition: background-color 200ms ease-out, color 200ms ease-out; cursor: default; }
+  .angle-chip:hover { background-color: var(--lav-wash); color: var(--lav-deep); }
+  .angle-reason {
+    max-height: 0; opacity: 0;
+    transition: max-height 220ms cubic-bezier(.22,1,.36,1), opacity 200ms ease-out, margin-top 200ms ease-out;
+    overflow: hidden;
+  }
+  .angle-row:hover .angle-reason,
+  .angle-row:focus-within .angle-reason {
+    max-height: 80px; opacity: 1; margin-top: 6px;
+  }
+
+  /* Moment cards */
+  .moment-card { transition: transform 200ms ease-out, box-shadow 200ms ease-out; }
+  .moment-card:hover { transform: translateY(-2px); }
+  .moment-preview {
+    max-height: 0; opacity: 0;
+    transition: max-height 240ms cubic-bezier(.22,1,.36,1), opacity 200ms ease-out, margin-top 200ms ease-out;
+    overflow: hidden;
+  }
+  .moment-card:hover .moment-preview,
+  .moment-card:focus-within .moment-preview {
+    max-height: 200px; opacity: 1; margin-top: 14px;
+  }
+
+  /* Faint vertical rule between left and right of payoff section */
+  .payoff-rule { background-image: linear-gradient(180deg, transparent 0, var(--lav-line) 8%, var(--lav-line) 92%, transparent 100%); }
+
+  /* Gmail compose chrome */
+  .gmail-frame { border: 1px solid var(--lav-line); border-radius: 14px; background: white; box-shadow: 0 20px 50px -30px oklch(.42 .19 295 / .25); }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+</style>
+</head>
+<body class="min-h-screen">
+
+<!-- =================== NAV =================== -->
+<header class="max-w-6xl mx-auto px-5 sm:px-8 pt-6 sm:pt-8 flex items-center justify-between">
+  <a href="#" class="flex items-center gap-2 text-lav-deep">
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path d="M12 2 C 9 6, 9 11, 12 14 C 15 11, 15 6, 12 2 Z" fill="currentColor"/>
+      <path d="M5 13 C 7 13, 9 15, 9 17 C 7 17, 5 15, 5 13 Z M19 13 C 17 13, 15 15, 15 17 C 17 17, 19 15, 19 13 Z" fill="currentColor" opacity=".55"/>
+      <line x1="12" y1="14" x2="12" y2="22" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+    </svg>
+    <span class="font-serif-i text-[22px] leading-none translate-y-[1px]">Lavender</span>
+  </a>
+  <a href="#pricing" class="inline-flex items-center gap-2 rounded-full bg-lav-deep text-white text-sm px-4 py-2 font-medium hover:opacity-95">
+    Get Lavender Pro
+  </a>
+</header>
+
+<!-- =================== HERO =================== -->
+<section class="max-w-6xl mx-auto px-5 sm:px-8 pt-16 sm:pt-28 pb-20 sm:pb-28 text-center">
+  <p class="font-mono text-[11px] tracking-[0.22em] uppercase text-ink-faint mb-7">Lavender Pro</p>
+  <h1 class="font-serif-i text-[44px] sm:text-[64px] lg:text-[72px] leading-[1.02] text-lav-deep tracking-tight">
+    <span class="ink-underline">I read your contacts</span><br class="hidden sm:block"/>
+    so you don't have to.
+  </h1>
+  <p class="mt-7 max-w-xl mx-auto text-[17px] leading-[1.55] text-ink-soft">
+    Lavender Pro turns every email into a strategic read. Three weeks of research on every
+    recipient, compressed to a sentence.
+  </p>
+  <div class="mt-10">
+    <a href="#depth" class="inline-flex items-center gap-2 text-lav font-medium text-[15px] hover:text-lav-deep">
+      See what I'd notice about your contacts
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 12h12M14 6l6 6-6 6"/></svg>
+    </a>
+  </div>
+</section>
+
+<!-- =================== DEPTH REVEAL =================== -->
+<section id="depth" class="max-w-3xl mx-auto px-5 sm:px-8 pb-24 sm:pb-32">
+  <div class="mb-10 sm:mb-14">
+    <p class="font-mono text-[11px] tracking-[0.22em] uppercase text-ink-faint">The dossier</p>
+    <h2 class="mt-2 font-serif-i text-[36px] sm:text-[44px] leading-[1.05] text-lav-deep">
+      Behind every suggestion is this.
+    </h2>
+    <p class="mt-3 text-[15px] text-ink-soft max-w-lg">
+      Tap to keep pulling the curtain back. The product compresses all of this to one line.
+      The work is still happening underneath.
+    </p>
+  </div>
+
+  <!-- Card -->
+  <article class="rounded-2xl ring-lav-line bg-white">
+    <!-- Layer 1: synthesis -->
+    <div class="p-6 sm:p-8">
+      <div class="flex items-start gap-4">
+        <div class="w-12 h-12 rounded-full bg-lav-wash flex items-center justify-center text-lav-deep font-medium flex-shrink-0">MC</div>
+        <div class="min-w-0 flex-1">
+          <div class="flex items-baseline gap-2 flex-wrap">
+            <span class="font-medium text-ink">Maya Chen</span>
+            <span class="text-ink-faint text-sm">VP Sales, Brevity</span>
+          </div>
+          <p class="mt-2 font-serif-i text-[22px] sm:text-[26px] leading-[1.25] text-lav-deep">
+            Three weeks into VP Sales. $14M just closed, hiring two AEs. Spend mode, short on time.
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Layer 2 trigger -->
+    <button type="button"
+      class="open-trigger w-full flex items-center justify-between px-6 sm:px-8 py-3.5 border-t border-lav-line text-left text-[13px] text-lav hover:bg-lav-wash"
+      aria-expanded="false" aria-controls="layer-2">
+      <span class="flex items-center gap-2">
+        <span class="caret inline-flex">
+          <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+        </span>
+        Show the signals I picked up
+      </span>
+      <span class="font-mono text-[10px] text-ink-faint tracking-widest">LAYER 02</span>
+    </button>
+
+    <!-- Layer 2: signals + reasoning -->
+    <div id="layer-2" class="unfold border-t border-lav-line bg-paper-edge">
+      <div class="unfold-inner">
+        <div class="p-6 sm:p-8 grid sm:grid-cols-3 gap-5">
+          <div>
+            <p class="font-mono text-[10px] tracking-widest uppercase text-ink-faint">Signal</p>
+            <p class="mt-1.5 text-[14px] text-ink leading-snug">Promoted to VP Sales 21 days ago, after running enterprise at Stripe.</p>
+            <p class="mt-1 text-[13px] text-ink-soft italic">She's still earning the room.</p>
+          </div>
+          <div>
+            <p class="font-mono text-[10px] tracking-widest uppercase text-ink-faint">Signal</p>
+            <p class="mt-1.5 text-[14px] text-ink leading-snug">Brevity announced $14M Series B 11 days ago. Two AE roles posted since.</p>
+            <p class="mt-1 text-[13px] text-ink-soft italic">Budget is unlocked. Hiring is the bottleneck.</p>
+          </div>
+          <div>
+            <p class="font-mono text-[10px] tracking-widest uppercase text-ink-faint">Signal</p>
+            <p class="mt-1.5 text-[14px] text-ink leading-snug">Her last three LinkedIn posts are about cutting AE ramp from 90 days to 45.</p>
+            <p class="mt-1 text-[13px] text-ink-soft italic">She's broadcasting the problem she wants help with.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Layer 3 trigger -->
+    <button type="button"
+      class="open-trigger w-full flex items-center justify-between px-6 sm:px-8 py-3.5 border-t border-lav-line text-left text-[13px] text-lav hover:bg-lav-wash"
+      aria-expanded="false" aria-controls="layer-3">
+      <span class="flex items-center gap-2">
+        <span class="caret inline-flex">
+          <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+        </span>
+        Open the full dossier
+      </span>
+      <span class="font-mono text-[10px] text-ink-faint tracking-widest">LAYER 03</span>
+    </button>
+
+    <!-- Layer 3: full dossier -->
+    <div id="layer-3" class="unfold border-t border-lav-line">
+      <div class="unfold-inner">
+        <div class="p-6 sm:p-8 grid gap-8 sm:grid-cols-2">
+
+          <!-- Psychometrics -->
+          <div>
+            <p class="font-mono text-[10px] tracking-widest uppercase text-ink-faint">Psychometric read</p>
+            <p class="mt-1 text-[13px] text-ink-soft">DISC, derived from 247 sent emails and three podcast appearances.</p>
+            <div class="mt-4 space-y-3 text-[13px]">
+              <div>
+                <div class="flex justify-between mb-1"><span class="font-medium text-ink">D - Driving</span><span class="text-ink-faint font-mono text-[11px]">82</span></div>
+                <div class="disc-bar"><div class="disc-fill" style="width:82%"></div></div>
+              </div>
+              <div>
+                <div class="flex justify-between mb-1"><span class="font-medium text-ink">I - Influence</span><span class="text-ink-faint font-mono text-[11px]">61</span></div>
+                <div class="disc-bar"><div class="disc-fill" style="width:61%"></div></div>
+              </div>
+              <div>
+                <div class="flex justify-between mb-1"><span class="text-ink-soft">S - Steady</span><span class="text-ink-faint font-mono text-[11px]">28</span></div>
+                <div class="disc-bar"><div class="disc-fill" style="width:28%"></div></div>
+              </div>
+              <div>
+                <div class="flex justify-between mb-1"><span class="text-ink-soft">C - Compliant</span><span class="text-ink-faint font-mono text-[11px]">44</span></div>
+                <div class="disc-bar"><div class="disc-fill" style="width:44%"></div></div>
+              </div>
+            </div>
+            <p class="mt-4 text-[13px] italic text-ink-soft">Reads fast, distrusts hedging. Open with the point, name a number, end with a question she can answer in one line.</p>
+          </div>
+
+          <!-- Market context -->
+          <div>
+            <p class="font-mono text-[10px] tracking-widest uppercase text-ink-faint">Market context</p>
+            <ul class="mt-3 space-y-2 text-[13px] text-ink">
+              <li class="flex gap-2"><span class="text-lav mt-1.5 w-1 h-1 rounded-full bg-lav flex-shrink-0"></span><span>Payment-ops category consolidating, six well-funded entrants since Q3.</span></li>
+              <li class="flex gap-2"><span class="text-lav mt-1.5 w-1 h-1 rounded-full bg-lav flex-shrink-0"></span><span>Brevity's wedge is reconciliation. Their bar for replies right now is "saves my AEs a week."</span></li>
+              <li class="flex gap-2"><span class="text-lav mt-1.5 w-1 h-1 rounded-full bg-lav flex-shrink-0"></span><span>Stripe alumni network is her closest pool. Three of her four prior reports are now founders.</span></li>
+            </ul>
+            <p class="mt-4 font-mono text-[10px] tracking-widest uppercase text-ink-faint">Reciprocal value</p>
+            <p class="mt-2 text-[13px] text-ink">She has hiring urgency. You have AE-ramp benchmarks from 14 comparable Series B teams. That's a real trade.</p>
+          </div>
+
+          <!-- Talking points (full width) -->
+          <div class="sm:col-span-2 border-t border-lav-line pt-6">
+            <p class="font-mono text-[10px] tracking-widest uppercase text-ink-faint">Three talking points she'd reply to</p>
+            <ol class="mt-3 grid gap-3 sm:grid-cols-3 text-[13px]">
+              <li class="rounded-lg bg-lav-wash p-3 leading-snug">
+                <span class="font-medium text-lav-deep">The ramp post.</span>
+                <span class="text-ink">Specific benchmark from three peer teams, no slides.</span>
+              </li>
+              <li class="rounded-lg bg-lav-wash p-3 leading-snug">
+                <span class="font-medium text-lav-deep">The hiring squeeze.</span>
+                <span class="text-ink">One sourced AE intro, named, with a sentence on why.</span>
+              </li>
+              <li class="rounded-lg bg-lav-wash p-3 leading-snug">
+                <span class="font-medium text-lav-deep">The Stripe alumni move.</span>
+                <span class="text-ink">A reference she can verify in one DM.</span>
+              </li>
+            </ol>
+          </div>
+
+          <!-- Footnote -->
+          <div class="sm:col-span-2 -mt-2">
+            <p class="font-mono text-[10px] tracking-widest uppercase text-ink-faint">Sources read</p>
+            <p class="mt-1.5 text-[12px] text-ink-faint leading-relaxed">
+              247 sent emails. 38 LinkedIn posts. 3 podcast transcripts. 11 Brevity blog posts.
+              Series B announcement. Two open job descriptions. Last 90 days of replies you've
+              received from Series B operators.
+            </p>
+          </div>
+
+        </div>
+      </div>
+    </div>
+  </article>
+</section>
+
+<!-- =================== COMPRESSION PAYOFF =================== -->
+<section class="bg-paper-edge border-y border-lav-line">
+  <div class="max-w-6xl mx-auto px-5 sm:px-8 py-20 sm:py-28">
+    <div class="mb-12 max-w-2xl">
+      <p class="font-mono text-[11px] tracking-[0.22em] uppercase text-ink-faint">The trade</p>
+      <h2 class="mt-2 font-serif-i text-[36px] sm:text-[44px] leading-[1.05] text-lav-deep">
+        And here's how it shows up.
+      </h2>
+      <p class="mt-3 text-[15px] text-ink-soft">
+        Everything on the left, distilled to what's on the right. You don't read it. You feel it.
+      </p>
+    </div>
+
+    <div class="grid lg:grid-cols-[1fr_2px_1fr] gap-10 lg:gap-12 items-start">
+
+      <!-- Left: dossier collapsed scroll -->
+      <div>
+        <p class="font-mono text-[11px] tracking-widest uppercase text-ink-faint mb-3">What I'm thinking about</p>
+        <div class="rounded-xl bg-white ring-lav-line max-h-[460px] overflow-y-auto p-5 sm:p-6 space-y-4 text-[13px] leading-relaxed text-ink-soft">
+          <ThoughtsList></ThoughtsList>
+          <div><span class="font-medium text-ink">Tenure.</span> Promoted to VP Sales 21 days ago, internal move from Director of Enterprise.</div>
+          <div><span class="font-medium text-ink">Funding.</span> Brevity closed $14M Series B 11 days ago, led by an investor she worked with at Stripe.</div>
+          <div><span class="font-medium text-ink">Hiring.</span> Two AE roles posted in last 14 days, $180-220 OTE, remote North America.</div>
+          <div><span class="font-medium text-ink">Voice.</span> Last three LinkedIn posts are about cutting AE ramp from 90 to 45 days. She's been answering comments personally.</div>
+          <div><span class="font-medium text-ink">DISC.</span> D 82, I 61, S 28, C 44. Wants the point fast, no hedging.</div>
+          <div><span class="font-medium text-ink">Market.</span> Payment-ops infra is consolidating. Six new entrants since Q3. Brevity's wedge is reconciliation.</div>
+          <div><span class="font-medium text-ink">Network.</span> Three of her last four direct reports at Stripe are now founders. Stripe alumni group is her closest community.</div>
+          <div><span class="font-medium text-ink">Reply pattern.</span> Replies within 7 hours to short emails with one question. Ignores anything longer than 90 words.</div>
+          <div><span class="font-medium text-ink">Reciprocal value.</span> You have ramp benchmarks from 14 peer Series B teams. She has hiring urgency.</div>
+          <div><span class="font-medium text-ink">Subject line bias.</span> Highest open rate on subjects under 35 characters that name a specific number.</div>
+          <div><span class="font-medium text-ink">Reference move.</span> Mention of an AE she could verify with one DM beats any case study.</div>
+          <div><span class="font-medium text-ink">Recent talk.</span> Said on the Modern Sales podcast last week: "I'm not interested in tools. I'm interested in time back."</div>
+          <div><span class="font-medium text-ink">Avoid.</span> Words she's used pejoratively in last 30 days: "synergy", "leverage", "circle back".</div>
+          <div><span class="font-medium text-ink">Open hook.</span> "Saw the Series B" is dead on arrival. "Saw the ramp post" is alive.</div>
+          <div><span class="font-medium text-ink">Best ask.</span> A specific Thursday slot, not "next week." She blocks Tuesdays for hiring.</div>
+        </div>
+      </div>
+
+      <div class="payoff-rule hidden lg:block w-px"></div>
+
+      <!-- Right: Gmail compose -->
+      <div>
+        <p class="font-mono text-[11px] tracking-widest uppercase text-ink-faint mb-3">What you see when you write to Maya</p>
+        <div class="gmail-frame overflow-hidden">
+          <!-- Compose header -->
+          <div class="flex items-center justify-between px-4 py-2.5 border-b border-lav-line">
+            <p class="text-[13px] text-ink-soft">New message</p>
+            <div class="flex items-center gap-1">
+              <span class="w-1.5 h-1.5 rounded-full bg-paper-edge"></span>
+              <span class="w-1.5 h-1.5 rounded-full bg-paper-edge"></span>
+              <span class="w-1.5 h-1.5 rounded-full bg-paper-edge"></span>
+            </div>
+          </div>
+          <div class="grid sm:grid-cols-[1fr_240px]">
+            <!-- Compose body -->
+            <div class="p-4 sm:p-5 border-b sm:border-b-0 sm:border-r border-lav-line">
+              <div class="text-[13px] text-ink-soft border-b border-lav-line pb-2">To: maya@brevity.com</div>
+              <div class="text-[13px] text-ink-soft border-b border-lav-line py-2">Subject: 45-day ramp, three benchmarks</div>
+              <p class="mt-4 text-[14px] text-ink leading-relaxed">Maya - saw the ramp post.</p>
+              <p class="mt-3 text-[14px] text-ink leading-relaxed">Three Series B teams in payment ops cut AE ramp to 47, 44, and 41 days in the last six months. Different tactics, same first move.</p>
+              <p class="mt-3 text-[14px] text-ink leading-relaxed">Happy to share the first move if it's useful. Thursday 11:30 PT?</p>
+              <p class="mt-4 text-[14px] text-ink-faint">- Wil</p>
+            </div>
+            <!-- Lavender rail -->
+            <aside class="p-4 bg-lav-wash/60 space-y-4">
+              <!-- Identity card -->
+              <div>
+                <p class="font-mono text-[10px] tracking-widest uppercase text-ink-faint">Maya Chen</p>
+                <p class="mt-1 font-serif-i text-[15px] leading-snug text-lav-deep">
+                  Three weeks into VP Sales. $14M just closed, hiring two AEs. Spend mode, short on time.
+                </p>
+              </div>
+
+              <!-- Angle chips with hover reasoning -->
+              <div>
+                <p class="font-mono text-[10px] tracking-widest uppercase text-ink-faint mb-1.5">Angles</p>
+                <div class="space-y-1.5">
+                  <div class="angle-row" tabindex="0">
+                    <span class="angle-chip inline-flex items-center rounded-full bg-white text-ink text-[12px] px-2.5 py-1 ring-lav-line">Ramp benchmark</span>
+                    <p class="angle-reason text-[11px] text-ink-soft leading-snug">Her last three posts. Specific number, no slides.</p>
+                  </div>
+                  <div class="angle-row" tabindex="0">
+                    <span class="angle-chip inline-flex items-center rounded-full bg-white text-ink text-[12px] px-2.5 py-1 ring-lav-line">Sourced AE intro</span>
+                    <p class="angle-reason text-[11px] text-ink-soft leading-snug">Hiring is the bottleneck right now, not budget.</p>
+                  </div>
+                  <div class="angle-row" tabindex="0">
+                    <span class="angle-chip inline-flex items-center rounded-full bg-white text-ink text-[12px] px-2.5 py-1 ring-lav-line">Stripe-alum reference</span>
+                    <p class="angle-reason text-[11px] text-ink-soft leading-snug">She can verify in one DM, beats a case study.</p>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Score widget -->
+              <div class="relative overflow-hidden rounded-lg bg-white ring-lav-line p-3" id="score-widget">
+                <span class="score-sweep"></span>
+                <div class="flex items-baseline gap-2 relative">
+                  <span id="score-num" class="font-serif-i text-[36px] leading-none text-lav-deep">0</span>
+                  <span class="text-ink-faint font-mono text-[11px]">/ 100</span>
+                </div>
+                <p id="score-adj" class="sharp-in mt-1 font-serif-i text-[16px] text-lav-deep">Sharp.</p>
+                <p class="mt-1 text-[11px] text-ink-faint">Subject under 35, body under 90 words, one ask.</p>
+              </div>
+
+              <!-- Coaching -->
+              <div class="rounded-lg bg-white ring-lav-line p-3">
+                <p class="font-mono text-[10px] tracking-widest uppercase text-ink-faint">One fix</p>
+                <p class="mt-1 text-[12px] text-ink leading-snug">Drop "Happy to share." She reads volunteering as filler. Try "I'll send the first move."</p>
+              </div>
+            </aside>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- =================== FOUR MOMENTS =================== -->
+<section class="max-w-6xl mx-auto px-5 sm:px-8 py-20 sm:py-28">
+  <div class="mb-10 sm:mb-14 max-w-2xl">
+    <p class="font-mono text-[11px] tracking-[0.22em] uppercase text-ink-faint">Where it shows up</p>
+    <h2 class="mt-2 font-serif-i text-[36px] sm:text-[44px] leading-[1.05] text-lav-deep">
+      Four moments. Nothing more.
+    </h2>
+    <p class="mt-3 text-[15px] text-ink-soft">
+      You won't see a dashboard. You'll see four small surfaces in places you already are.
+    </p>
+  </div>
+
+  <div class="grid sm:grid-cols-2 gap-4 sm:gap-5">
+
+    <article class="moment-card rounded-xl bg-white ring-lav-line p-6" tabindex="0">
+      <p class="font-mono text-[10px] tracking-widest uppercase text-ink-faint">Welcome</p>
+      <p class="mt-2 font-serif-i text-[22px] sm:text-[24px] leading-snug text-lav-deep">
+        I read your last 247 sent emails.
+      </p>
+      <div class="moment-preview">
+        <div class="rounded-md bg-lav-wash p-3 text-[12px] text-ink leading-relaxed">
+          Your voice clusters around three patterns. You open with a name beat 71% of the time.
+          You never write "Hope this finds you well." That's the writer I'll keep.
+        </div>
+      </div>
+    </article>
+
+    <article class="moment-card rounded-xl bg-white ring-lav-line p-6" tabindex="0">
+      <p class="font-mono text-[10px] tracking-widest uppercase text-ink-faint">Compose</p>
+      <p class="mt-2 font-serif-i text-[22px] sm:text-[24px] leading-snug text-lav-deep">
+        Three weeks in, hiring, spend mode.
+      </p>
+      <div class="moment-preview">
+        <div class="rounded-md bg-lav-wash p-3 text-[12px] text-ink leading-relaxed">
+          Identity card, three angles, one fix. The whole rail fits in 240px. You write the email.
+        </div>
+      </div>
+    </article>
+
+    <article class="moment-card rounded-xl bg-white ring-lav-line p-6" tabindex="0">
+      <p class="font-mono text-[10px] tracking-widest uppercase text-ink-faint">Reply</p>
+      <p class="mt-2 font-serif-i text-[22px] sm:text-[24px] leading-snug text-lav-deep">
+        Maya's asking, and wants to reschedule.
+      </p>
+      <div class="moment-preview">
+        <div class="rounded-md bg-lav-wash p-3 text-[12px] text-ink leading-relaxed">
+          One sentence at the top of her thread. The ask, the temperature, the next move.
+          You skim, you reply, you move on.
+        </div>
+      </div>
+    </article>
+
+    <article class="moment-card rounded-xl bg-white ring-lav-line p-6" tabindex="0">
+      <p class="font-mono text-[10px] tracking-widest uppercase text-ink-faint">Pulse</p>
+      <p class="mt-2 font-serif-i text-[22px] sm:text-[24px] leading-snug text-lav-deep">
+        Seven people worth reaching out to today.
+      </p>
+      <div class="moment-preview">
+        <div class="rounded-md bg-lav-wash p-3 text-[12px] text-ink leading-relaxed">
+          Quiet morning briefing. Why each name, in one line. No queue, no notifications, no streak.
+        </div>
+      </div>
+    </article>
+
+  </div>
+</section>
+
+<!-- =================== PRICING =================== -->
+<section id="pricing" class="max-w-5xl mx-auto px-5 sm:px-8 pb-24 sm:pb-32">
+  <div class="text-center mb-10 sm:mb-14">
+    <p class="font-mono text-[11px] tracking-[0.22em] uppercase text-ink-faint">Pricing</p>
+    <h2 class="mt-2 font-serif-i text-[36px] sm:text-[44px] leading-[1.05] text-lav-deep">
+      Two ways in. 💜
+    </h2>
+  </div>
+
+  <div class="grid md:grid-cols-2 gap-5">
+
+    <!-- Starter -->
+    <article class="rounded-2xl bg-white ring-lav-line p-7 sm:p-8 flex flex-col">
+      <div class="flex items-baseline justify-between">
+        <h3 class="font-serif-i text-[28px] text-ink">Starter</h3>
+        <span class="font-mono text-[11px] tracking-widest uppercase text-ink-faint">Solo</span>
+      </div>
+      <p class="mt-2 text-[14px] text-ink-soft">For sellers who write their own emails and want the rail without the dossier.</p>
+      <p class="mt-6 font-serif-i text-[44px] leading-none text-ink">$39<span class="font-sans font-normal text-[14px] text-ink-faint">/mo</span></p>
+      <ul class="mt-6 space-y-2.5 text-[14px] text-ink">
+        <li class="flex gap-2"><Check></Check><span>Real-time score and one-fix coaching</span></li>
+        <li class="flex gap-2"><Check></Check><span>Compose rail in Gmail, Outlook, Superhuman</span></li>
+        <li class="flex gap-2"><Check></Check><span>Voice match from your sent folder</span></li>
+        <li class="flex gap-2"><Check></Check><span>Reply summaries on threads you choose</span></li>
+      </ul>
+      <a href="#" class="mt-8 inline-flex justify-center rounded-full bg-white ring-lav-line text-lav-deep px-4 py-2.5 text-[14px] font-medium hover:bg-lav-wash">
+        Start with Starter
+      </a>
+    </article>
+
+    <!-- Pro (highlighted) -->
+    <article class="relative rounded-2xl bg-lav-wash ring-lav-line p-7 sm:p-8 flex flex-col">
+      <span class="absolute -top-3 left-7 inline-flex items-center rounded-full bg-lav-deep text-white text-[11px] font-medium px-2.5 py-1">Recommended</span>
+      <div class="flex items-baseline justify-between">
+        <h3 class="font-serif-i text-[28px] text-lav-deep">Pro</h3>
+        <span class="font-mono text-[11px] tracking-widest uppercase text-lav">The dossier</span>
+      </div>
+      <p class="mt-2 text-[14px] text-ink-soft">For sellers who want the engine reading every contact, all the time.</p>
+      <p class="mt-6 font-serif-i text-[44px] leading-none text-lav-deep">$89<span class="font-sans font-normal text-[14px] text-ink-faint">/mo</span></p>
+      <ul class="mt-6 space-y-2.5 text-[14px] text-ink">
+        <li class="flex gap-2"><CheckDeep></CheckDeep><span>Everything in Starter</span></li>
+        <li class="flex gap-2"><CheckDeep></CheckDeep><span>Three-layer dossier on every contact</span></li>
+        <li class="flex gap-2"><CheckDeep></CheckDeep><span>DISC read and reciprocal-value mapping</span></li>
+        <li class="flex gap-2"><CheckDeep></CheckDeep><span>Pulse: seven worth reaching out to, daily</span></li>
+        <li class="flex gap-2"><CheckDeep></CheckDeep><span>Welcome read of your last 247 sent emails</span></li>
+      </ul>
+      <a href="#" class="mt-8 inline-flex justify-center rounded-full bg-lav-deep text-white px-4 py-2.5 text-[14px] font-medium hover:opacity-95">
+        Get Lavender Pro
+      </a>
+    </article>
+
+  </div>
+
+  <p class="mt-8 text-center text-[12px] text-ink-faint font-mono">
+    Existing $29 plan remains available for current users.
+  </p>
+</section>
+
+<!-- =================== FOOTER =================== -->
+<footer class="border-t border-lav-line">
+  <div class="max-w-6xl mx-auto px-5 sm:px-8 py-10 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+    <div class="flex items-center gap-3 text-lav-deep">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <path d="M12 2 C 9 6, 9 11, 12 14 C 15 11, 15 6, 12 2 Z" fill="currentColor"/>
+        <path d="M5 13 C 7 13, 9 15, 9 17 C 7 17, 5 15, 5 13 Z M19 13 C 17 13, 15 15, 15 17 C 17 17, 19 15, 19 13 Z" fill="currentColor" opacity=".55"/>
+      </svg>
+      <span class="text-[13px] text-ink-soft">© 2026 Lavender</span>
+      <span class="pulse-dot" title="for the seven you'll find today"></span>
+    </div>
+    <ul class="flex items-center gap-5 text-[13px] text-ink-soft">
+      <li><a href="#" class="hover:text-lav-deep">Privacy</a></li>
+      <li><a href="#" class="hover:text-lav-deep">Terms</a></li>
+      <li><a href="#" class="hover:text-lav-deep">Support</a></li>
+    </ul>
+  </div>
+</footer>
+
+<script>
+  // -- Layered reveal: paper unfold --
+  document.querySelectorAll(".open-trigger").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const id = btn.getAttribute("aria-controls");
+      const panel = document.getElementById(id);
+      const open = btn.getAttribute("aria-expanded") === "true";
+      btn.setAttribute("aria-expanded", String(!open));
+      panel.classList.toggle("open", !open);
+    });
+  });
+
+  // -- Score counter with lime sweeps --
+  (function () {
+    const widget = document.getElementById("score-widget");
+    const numEl  = document.getElementById("score-num");
+    const adjEl  = document.getElementById("score-adj");
+    const sweep  = widget.querySelector(".score-sweep");
+    if (!widget || !numEl) return;
+
+    let played = false;
+    const target = 86;
+    const duration = 1600;
+
+    const sweepOnce = () => {
+      sweep.classList.remove("go");
+      // force reflow so animation restarts cleanly
+      void sweep.offsetWidth;
+      sweep.classList.add("go");
+    };
+
+    const run = () => {
+      if (played) return;
+      played = true;
+      const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+      if (reduce) {
+        numEl.textContent = String(target);
+        adjEl.classList.add("in");
+        return;
+      }
+      const start = performance.now();
+      let hit70 = false, hit80 = false;
+      function tick(now) {
+        const p = Math.min(1, (now - start) / duration);
+        const eased = 1 - Math.pow(1 - p, 3);
+        const v = Math.round(target * eased);
+        numEl.textContent = String(v);
+        if (!hit70 && v >= 70) { hit70 = true; sweepOnce(); }
+        if (!hit80 && v >= 80) { hit80 = true; sweepOnce(); }
+        if (p < 1) requestAnimationFrame(tick);
+        else setTimeout(() => adjEl.classList.add("in"), 380);
+      }
+      requestAnimationFrame(tick);
+    };
+
+    const io = new IntersectionObserver((entries) => {
+      for (const e of entries) if (e.isIntersecting) { run(); io.disconnect(); }
+    }, { threshold: 0.45 });
+    io.observe(widget);
+  })();
+</script>
+
+<!-- Tiny inline custom elements just to keep checkmark SVGs DRY in the pricing list -->
+<script>
+  customElements.define("check-cmp", class extends HTMLElement {
+    connectedCallback() {
+      this.innerHTML = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="flex-shrink-0 mt-1 text-lav"><path d="M5 12l5 5L20 7"/></svg>`;
+    }
+  });
+  customElements.define("check-deep", class extends HTMLElement {
+    connectedCallback() {
+      this.innerHTML = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="flex-shrink-0 mt-1 text-lav-deep"><path d="M5 12l5 5L20 7"/></svg>`;
+    }
+  });
+  // Replace the placeholder tags I used in markup
+  document.querySelectorAll("Check").forEach(el => el.replaceWith(document.createElement("check-cmp")));
+  document.querySelectorAll("CheckDeep").forEach(el => el.replaceWith(document.createElement("check-deep")));
+  // ThoughtsList placeholder was intentional, render nothing (left in for readability while authoring)
+  document.querySelectorAll("ThoughtsList").forEach(el => el.remove());
+</script>
+
+</body>
+</html>
